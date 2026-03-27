@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AYAP Uzay Simülasyonu - Dünya'dan Ay'a interaktif uzay görevleri">
+    <title>AYAP Uzay Simülasyonu 🚀</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Global Mute Button -->
+    <button id="mute-btn" onclick="toggleGameMute()" style="position: absolute; top: 15px; left: 15px; z-index: 1000; background: rgba(0,0,0,0.5); border: 1px solid #00f0ff; color: #00f0ff; font-size: 20px; padding: 5px 10px; border-radius: 8px; cursor: pointer; transition: all 0.3s; box-shadow: 0 0 10px rgba(0,240,255,0.2);">
+        🔊
+    </button>
+
+    <!-- ==================== İSİM GİRİŞ EKRANI ==================== -->
+    <div id="name-screen" class="screen active">
+        <div class="stars-bg"></div>
+        <div class="name-container">
+            <div class="logo-glow">
+                <h1 class="main-title">AYAP</h1>
+                <p class="sub-title">Ay Yüzeyi Araştırma Programı</p>
+            </div>
+            <div class="name-form">
+                <label for="player-name">Astronot Adınız ve Soyadınız</label>
+                <input type="text" id="player-name" placeholder="Adınızı ve soyadınızı girin..." maxlength="40" autocomplete="off">
+                <button id="start-btn" class="neon-btn" onclick="startGame()">
+                    <span class="btn-text">🚀 Göreve Başla</span>
+                    <span class="btn-glow"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GÖREV SEÇİM EKRANI ==================== -->
+    <div id="mission-select" class="screen">
+        <div class="stars-bg"></div>
+        <div class="mission-header">
+            <h2>Görev Seçimi</h2>
+            <p id="welcome-text">Hoş geldin, Astronot!</p>
+        </div>
+        <div class="mission-cards">
+            <!-- AYAP-1: Sert İniş -->
+            <div class="mission-card" id="card-ayap1" onclick="selectMission('ayap1')">
+                <div class="card-glow"></div>
+                <div class="card-icon">🚀</div>
+                <h3>AYAP-1</h3>
+                <p class="mission-type">Aya İniş Görevi</p>
+                <p class="mission-desc">Roketi fırlat, meteorlardan kaç veya patlat. Ay'a ulaş!</p>
+                <div class="card-status" id="status-ayap1">Hazır</div>
+            </div>
+            <!-- AYAP-2: Yumuşak İniş -->
+            <div class="mission-card" id="card-ayap2" onclick="selectMission('ayap2')">
+                <div class="card-glow"></div>
+                <div class="card-icon">🛸</div>
+                <h3>AYAP-2</h3>
+                <p class="mission-type">Ay'a İniş Simülasyonu</p>
+                <p class="mission-desc">Yakıtını idare et, roketi yavaşça ve düz bir şekilde platforma indir.</p>
+                <div class="card-status" id="status-ayap2">Kilitli</div>
+            </div>
+            <!-- Rover Görevi -->
+            <div class="mission-card" id="card-rover" onclick="selectMission('rover')">
+                <div class="card-glow"></div>
+                <div class="card-icon">🤖</div>
+                <h3>Rover</h3>
+                <p class="mission-type">Ay Yüzeyi Keşfi</p>
+                <p class="mission-desc">Rover ile taş ve element topla, bilgi kartları kazan!</p>
+                <div class="card-status" id="status-rover">Kilitli</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== OYUN EKRANI ==================== -->
+    <div id="game-screen" class="screen">
+        <canvas id="game-canvas"></canvas>
+        <!-- HUD Overlay -->
+        <div id="hud">
+            <div id="hud-top">
+                <div id="distance-display">
+                    <span class="hud-label">Dünya-Ay Mesafesi</span>
+                    <div class="distance-bar-container">
+                        <div id="distance-bar" class="bar-fill"></div>
+                    </div>
+                    <span id="distance-value">384,400 km</span>
+                </div>
+                <div id="mission-title-hud"></div>
+            </div>
+            <div id="hud-left">
+                <div id="speed-display" class="hud-item" style="display:none;">
+                    <span class="hud-label">Hız</span>
+                    <div class="bar-container vertical">
+                        <div id="speed-bar" class="bar-fill speed"></div>
+                    </div>
+                    <span id="speed-value">0 km/s</span>
+                </div>
+                <div id="life-display" class="hud-item" style="display:none;">
+                    <span class="hud-label">Ayda Yaşam</span>
+                    <div class="bar-container vertical">
+                        <div id="life-bar" class="bar-fill life"></div>
+                    </div>
+                    <span id="life-value">100%</span>
+                </div>
+            </div>
+            <div id="hud-right">
+                <div id="score-display">
+                    <span class="hud-label">Skor</span>
+                    <span id="score-value">0</span>
+                </div>
+                <div id="meteors-display">
+                    <span class="hud-label">Meteorlar</span>
+                    <span id="meteors-value">0</span>
+                </div>
+                
+                <!-- Lander Özel HUD (AYAP-2) -->
+                <div id="lander-hud" style="display:none;" class="glass-panel">
+                    <div style="font-family:'Orbitron'; font-size:14px; color:#fff; text-align:center; margin-bottom:5px; text-shadow:0 0 10px #00f0ff;">TELEMETRİ</div>
+                    <div class="lander-hud-item" style="flex-direction:column; align-items:flex-start; gap:5px; border-bottom:none;">
+                        <span class="lander-hud-label" style="font-size:10px;">ANA YAKIT</span>
+                        <div class="fuel-gauge-container">
+                            <div id="fuel-bar" class="fuel-gauge-fill" style="width:100%;"></div>
+                        </div>
+                    </div>
+                    <div class="lander-hud-item">
+                        <span class="lander-hud-label">İRTİFA</span>
+                        <span id="lander-alt" class="lander-hud-value">0m</span>
+                    </div>
+                    <div class="lander-hud-item">
+                        <span class="lander-hud-label">D.HIZ</span>
+                        <span id="lander-vy" class="lander-hud-value">0.0</span>
+                    </div>
+                    <div class="lander-hud-item">
+                        <span class="lander-hud-label">Y.HIZ</span>
+                        <span id="lander-vx" class="lander-hud-value">0.0</span>
+                    </div>
+                    <div class="lander-hud-item" style="border-bottom:none;">
+                        <span class="lander-hud-label">AÇI</span>
+                        <span id="lander-angle" class="lander-hud-value">0°</span>
+                    </div>
+                </div>
+
+            </div>
+            <div id="hud-bottom">
+                <div id="controls-hint">
+                    <span>← → ↑ ↓ Hareket</span>
+                    <span>SPACE Ateş</span>
+                    <span>ESC Menü</span>
+                </div>
+            </div>
+        </div>
+        <!-- Bilgi Kartı Popup -->
+        <div id="info-card" class="info-card hidden">
+            <div class="info-card-inner">
+                <div class="info-card-icon">🔭</div>
+                <h4 id="info-card-title">Bilgi</h4>
+                <p id="info-card-text">Uzay hakkında bilgi</p>
+            </div>
+        </div>
+        <!-- Pause Menü -->
+        <div id="pause-menu" class="hidden">
+            <div class="pause-content">
+                <h2>⏸️ Duraklatıldı</h2>
+                <button class="neon-btn" onclick="resumeGame()">▶ Devam Et</button>
+                <button class="neon-btn secondary" onclick="quitToMenu()">🏠 Ana Menü</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SERTİFİKA / GÖREV RAPORU ==================== -->
+    <div id="certificate-screen" class="screen">
+        <div class="stars-bg"></div>
+        <div class="certificate-container">
+            <div class="certificate-frame">
+                <div class="cert-corner tl"></div>
+                <div class="cert-corner tr"></div>
+                <div class="cert-corner bl"></div>
+                <div class="cert-corner br"></div>
+                <div class="certificate-content">
+                    <div class="cert-header">
+                        <div class="cert-star">⭐</div>
+                        <h2>GÖREV TAMAMLANDI</h2>
+                        <div class="cert-star">⭐</div>
+                    </div>
+                    <h3 class="cert-title" id="cert-mission-name">AYAP-1: Aya İniş</h3>
+                    <div class="cert-divider"></div>
+                    <p class="cert-text">Bu sertifika</p>
+                    <h1 class="cert-name" id="cert-player-name">Astronot</h1>
+                    <p class="cert-text">adına, başarıyla tamamlanan uzay görevi için verilmiştir.</p>
+                    <div class="cert-divider"></div>
+                    <!-- Görev Raporu -->
+                    <div class="mission-report">
+                        <h4>📊 Görev Raporu</h4>
+                        <div class="report-grid">
+                            <div class="report-item">
+                                <span class="report-label">Süre</span>
+                                <span class="report-value" id="report-time">00:00</span>
+                            </div>
+                            <div class="report-item">
+                                <span class="report-label">Patlattılan Meteor</span>
+                                <span class="report-value" id="report-meteors">0</span>
+                            </div>
+                            <div class="report-item">
+                                <span class="report-label">Skor</span>
+                                <span class="report-value" id="report-score">0</span>
+                            </div>
+                            <div class="report-item">
+                                <span class="report-label">Toplanan Element</span>
+                                <span class="report-value" id="report-elements">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="cert-date" id="cert-date">27 Mart 2026</p>
+                    <div class="cert-badge">🏅</div>
+                </div>
+            </div>
+            <div class="cert-actions">
+                <button class="neon-btn" onclick="nextMission()">🚀 Sonraki Görev</button>
+                <button class="neon-btn secondary" onclick="quitToMenu()">🏠 Ana Menü</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GAME OVER EKRANI ==================== -->
+    <div id="gameover-screen" class="screen">
+        <div class="stars-bg"></div>
+        <div class="gameover-container">
+            <h1 class="gameover-title">💥 GÖREV BAŞARISIZ</h1>
+            <p class="gameover-text">Roketin meteorlarla çarpıştı!</p>
+            <p class="gameover-text" id="gameover-score">Skor: 0</p>
+            <div class="cert-actions">
+                <button class="neon-btn" onclick="retryMission()">🔄 Tekrar Dene</button>
+                <button class="neon-btn secondary" onclick="quitToMenu()">🏠 Ana Menü</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script dosyaları -->
+    <script src="audio.js"></script>
+    <script src="game.js"></script>
+    <script src="missions.js"></script>
+    <script src="ui.js"></script>
+</body>
+</html>
